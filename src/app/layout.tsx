@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Libre_Baskerville, Source_Sans_3 } from "next/font/google";
+import localFont from "next/font/local";
 import { AuthProvider } from "@/components/auth-provider";
 import { AosProvider } from "@/components/aos-provider";
 import { CookieConsentGate } from "@/components/cookie-consent-gate";
@@ -7,7 +8,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { seoBaseUrl } from "@/lib/seo/scholar";
 import "./globals.css";
 
-/** Nature-like editorial stack: Harding/Palatino → Libre Baskerville; Helvetica UI → Source Sans 3 */
+/** Publishing-house stack: Caslon/Baskerville titles, Garamond reading text, Source Sans UI */
 const body = Source_Sans_3({
   variable: "--font-body",
   subsets: ["latin"],
@@ -18,6 +19,40 @@ const display = Libre_Baskerville({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["400", "700"],
+});
+
+const garamond = localFont({
+  src: [
+    {
+      path: "../fonts/EBGaramond-Variable.ttf",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "../fonts/EBGaramond-Italic-Variable.ttf",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
+  variable: "--font-garamond",
+  display: "swap",
+});
+
+const caslon = localFont({
+  src: [
+    {
+      path: "../fonts/LibreCaslonText-Variable.ttf",
+      weight: "400 700",
+      style: "normal",
+    },
+    {
+      path: "../fonts/LibreCaslonText-Italic-Variable.ttf",
+      weight: "400 700",
+      style: "italic",
+    },
+  ],
+  variable: "--font-caslon",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -84,7 +119,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${body.variable} ${display.variable} h-full`}
+      className={`${body.variable} ${display.variable} ${garamond.variable} ${caslon.variable} h-full`}
       suppressHydrationWarning
     >
       <body

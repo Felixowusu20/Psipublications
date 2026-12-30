@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArticleMetrics } from "@/components/article-metrics";
+import { nidPath, normalizeDoi } from "@/lib/doi";
 import { authorDisplayName } from "@/lib/orcid";
-import { articleViewPath } from "@/lib/submission-utils";
+import { articleDownloadPath } from "@/lib/submission-utils";
 import { htmlToPlainText } from "@/lib/import-manuscript";
 
 export type ArticleCardData = {
@@ -37,107 +38,100 @@ function typeLabel(articleType: string) {
   return (articleType || "Article").replace(/\s+Article$/i, "").trim() || "Article";
 }
 
-/** Shared listing card styled to match the live article masthead. */
+/** PSI listing card: left wine rail, Nature-style title, unique psi/ NID. */
 export function ArticleListingCard({
   article,
   showAbstract = true,
+  compact = false,
   aosDelay = 0,
 }: Props) {
   const doi =
-    article.doi && article.doi !== "Pending" ? article.doi : null;
+    article.doi && article.doi !== "Pending" ? normalizeDoi(article.doi) : null;
   const href = `/articles/${article.slug}`;
+  const issueBits = [
+    article.volume && article.volume !== "—" ? `Vol. ${article.volume}` : null,
+    article.issue ? `Issue ${article.issue}` : null,
+  ].filter(Boolean);
 
   return (
     <article
-      className="group flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[var(--line)] transition hover:-translate-y-0.5 hover:shadow-md hover:ring-[var(--accent)]/25"
+      className="article-listing-card group relative flex h-full w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[var(--line)] bg-white transition hover:border-[var(--accent)]/35"
       data-aos="fade-up"
       data-aos-delay={aosDelay || undefined}
       data-aos-duration="900"
     >
-      {/* Accent strip — mirrors article page masthead bar */}
-      <div className="flex min-w-0 items-stretch bg-[var(--accent)] text-white">
-        <Link
-          href={`/journals/${article.journalSlug}`}
-          className="min-w-0 flex-1 truncate px-3 py-2 text-[11px] font-medium leading-snug tracking-wide text-white/95 transition hover:bg-black/10 sm:px-3.5 sm:text-xs"
-        >
-          {article.journalTitle}
-        </Link>
-        <span className="flex max-w-[38%] shrink-0 items-center truncate bg-[var(--ink)] px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider sm:max-w-[42%] sm:px-3 sm:text-[11px]">
-          {typeLabel(article.articleType)}
-        </span>
-      </div>
+      <span
+        className="w-1.5 shrink-0 bg-[var(--accent)]"
+        aria-hidden
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
-        <div className="flex min-h-[1.5rem] flex-wrap items-center gap-2">
+      <div className={`flex min-w-0 flex-1 flex-col ${compact ? "p-4" : "p-5 sm:p-6"}`}>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] sm:text-xs">
+          <Link
+            href={`/journals/${article.journalSlug}`}
+            className="min-w-0 truncate font-semibold uppercase tracking-[0.12em] text-[var(--accent)] hover:underline"
+          >
+            {article.journalTitle}
+          </Link>
+          <span className="text-[var(--muted)]" aria-hidden>
+            ·
+          </span>
+          <span className="font-medium text-[var(--ink)]/75">
+            {typeLabel(article.articleType)}
+          </span>
           {article.openAccess ? (
-            <span className="inline-flex items-center gap-1 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white sm:text-[11px]">
-              <svg
-                viewBox="0 0 16 16"
-                className="h-2.5 w-2.5"
-                fill="currentColor"
-                aria-hidden
-              >
-                <path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7H3.5A1.5 1.5 0 0 0 2 8.5v5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12.5 7H11.5V4.5A3.5 3.5 0 0 0 8 1Zm1.5 6V4.5a1.5 1.5 0 1 0-3 0V7h3Z" />
-              </svg>
-              Open Access
+            <span className="rounded-full border border-[var(--accent)]/25 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--accent)]">
+              Open access
             </span>
           ) : null}
-          {article.volume || article.issue ? (
-            <span className="text-xs text-[var(--muted)]">
-              {article.volume && article.volume !== "—"
-                ? `Vol. ${article.volume}`
-                : null}
-              {article.volume &&
-              article.volume !== "—" &&
-              article.issue
-                ? " · "
-                : null}
-              {article.issue ? `Issue ${article.issue}` : null}
-            </span>
+          {issueBits.length > 0 ? (
+            <span className="text-[var(--muted)]">{issueBits.join(" · ")}</span>
           ) : null}
+          <span className="ml-auto shrink-0 text-[var(--muted)]">
+            {article.publishedAt}
+          </span>
         </div>
 
-        <Link href={href} className="block min-w-0">
-          <h3 className="mt-2.5 break-words text-pretty font-[family-name:var(--font-display)] text-base font-semibold leading-snug text-[var(--ink)] transition group-hover:text-[var(--accent)] sm:text-lg">
+        <Link href={href} className="mt-3 block min-w-0">
+          <h3 className="break-words text-pretty font-[family-name:var(--font-display)] text-[1.15rem] font-bold leading-snug text-[var(--ink)] underline decoration-[var(--ink)]/25 decoration-1 underline-offset-[0.18em] transition group-hover:text-[var(--accent)] group-hover:decoration-[var(--accent)]/50 sm:text-[1.3rem]">
             {article.title}
           </h3>
         </Link>
 
-        <p className="mt-2 break-words text-[13px] leading-relaxed text-[var(--ink)]/80 sm:text-sm">
+        <p className="article-listing-authors mt-2 break-words text-[13px] font-semibold leading-relaxed text-[#1a4f8b] sm:text-sm">
           {article.authors.slice(0, 4).map(authorDisplayName).join(", ")}
           {article.authors.length > 4 ? " et al." : ""}
         </p>
 
         {showAbstract ? (
-          <p className="mt-3 min-h-[4.5rem] break-words text-justify text-[15px] leading-relaxed text-[var(--ink)]/90 line-clamp-3 sm:text-base">
+          <p className="mt-3 break-words text-[15px] leading-relaxed text-[var(--ink)]/85 line-clamp-3">
             {htmlToPlainText(article.abstract ?? "").trim() || "\u00a0"}
           </p>
         ) : null}
 
-        <p className="mt-3 min-h-[2.4rem] break-words text-justify text-xs font-medium leading-relaxed text-[var(--accent)] line-clamp-2 sm:text-[13px]">
-          {article.keywords && article.keywords.length > 0
-            ? `${article.keywords.slice(0, 5).join(", ")}${
-                article.keywords.length > 5 ? "…" : ""
-              }`
-            : "\u00a0"}
-        </p>
+        {article.keywords && article.keywords.length > 0 ? (
+          <p className="mt-3 break-words text-xs leading-relaxed text-[var(--muted)] line-clamp-2">
+            {article.keywords.slice(0, 5).join(" · ")}
+            {article.keywords.length > 5 ? "…" : ""}
+          </p>
+        ) : null}
 
-        <div className="mt-auto flex min-w-0 flex-col gap-3 border-t border-[var(--line)] pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-col gap-1.5 text-xs text-[var(--muted)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:text-[13px]">
+        <div className="mt-4 flex min-w-0 flex-col gap-3 border-t border-[var(--line)] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--muted)] sm:text-[13px]">
             {doi ? (
               <Link
-                href={`/nid/${doi}`}
-                target="_blank"
-                rel="noreferrer"
-                className="min-w-0 max-w-full break-all font-semibold text-[var(--accent)] hover:underline"
+                href={nidPath(doi)}
+                className="inline-flex max-w-full items-center rounded-md bg-[var(--surface)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]"
                 title="Open the PSI Identifier record"
               >
-                NID {doi}
+                <span className="mr-1.5 font-sans text-[10px] font-bold uppercase tracking-wide text-[var(--muted)]">
+                  NID
+                </span>
+                <span className="truncate">{doi}</span>
               </Link>
             ) : (
               <span>NID pending</span>
             )}
-            <span className="shrink-0 text-[var(--ink)]/70">{article.publishedAt}</span>
             {typeof article.views === "number" &&
             typeof article.downloads === "number" ? (
               <ArticleMetrics
@@ -148,23 +142,20 @@ export function ArticleListingCard({
             ) : null}
           </div>
 
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3">
             {article.hasPdf ? (
               <a
-                href={articleViewPath(article.slug)}
-                target="_blank"
-                rel="noreferrer"
+                href={articleDownloadPath(article.slug)}
                 className="text-sm font-semibold text-[var(--ink)] hover:text-[var(--accent)]"
               >
-                PDF
+                Download PDF
               </a>
             ) : null}
             <Link
               href={href}
-              className="inline-flex items-center gap-1 text-sm font-bold text-[var(--accent)]"
+              className="inline-flex items-center rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#5a1830]"
             >
-              Read more
-              <span aria-hidden>→</span>
+              Read article
             </Link>
           </div>
         </div>

@@ -210,7 +210,7 @@ export function PSIArticleTemplate({
   const citeLine = `${journalShortTitle || "Journal"} ${citeBits.join(", ")}`;
 
   const doiHref = doi
-    ? `/nid/${doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "").replace(/^nid:\s*/i, "")}`
+    ? `/nid/${doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "").replace(/^nid:\s*/i, "").replace(/^psi:\s*/i, "")}`
     : "#";
   const doiLabel = doi
     ? doi.startsWith("http")
@@ -536,7 +536,7 @@ export function PSIArticleTemplate({
                 as="span"
                 value={doi || ""}
                 onChange={(doi) => patch({ doi })}
-                placeholder="10.58000/…"
+                placeholder="psi/gces.2026.0001"
                 className="inline-block min-w-[8rem]"
                 showFocusRing={false}
               />

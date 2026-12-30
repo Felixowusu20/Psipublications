@@ -30,7 +30,7 @@ type Settings = {
 export default function NidRegistryPage() {
   const { user } = useAdminAuth();
   const [settings, setSettings] = useState<Settings>({
-    prefix: "nid",
+    prefix: "psi",
     label: "PSI Identifier (NID)",
     publisherName: "PSI Publications",
     notes: "",
@@ -248,7 +248,7 @@ export default function NidRegistryPage() {
                   prefix: e.target.value.trim().toLowerCase(),
                 }))
               }
-              placeholder="nid"
+              placeholder="psi"
             />
           </label>
           <label className="field">

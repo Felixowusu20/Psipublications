@@ -44,7 +44,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "ASER",
     issn: "2456-1120",
     eIssn: "2456-1139",
-    doiPrefix: "10.58000/aser",
+    doiPrefix: "psi/aser",
     frequency: "Monthly",
     reviewType: "DOUBLE_BLIND",
     description:
@@ -69,7 +69,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "CSQM",
     issn: "2461-3309",
     eIssn: "2461-3317",
-    doiPrefix: "10.58000/csqm",
+    doiPrefix: "psi/csqm",
     frequency: "Bimonthly",
     reviewType: "DOUBLE_BLIND",
     description:
@@ -98,7 +98,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "BPHP",
     issn: "2789-4412",
     eIssn: "2789-4420",
-    doiPrefix: "10.58000/bphp",
+    doiPrefix: "psi/bphp",
     frequency: "Quarterly",
     reviewType: "DOUBLE_BLIND",
     description:
@@ -123,7 +123,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "SAFES",
     issn: "2810-2201",
     eIssn: "2810-221X",
-    doiPrefix: "10.58000/safes",
+    doiPrefix: "psi/safes",
     frequency: "Quarterly",
     reviewType: "DOUBLE_BLIND",
     description:
@@ -152,7 +152,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "APLS",
     issn: "2398-0044",
     eIssn: "2398-0052",
-    doiPrefix: "10.58000/apls",
+    doiPrefix: "psi/apls",
     frequency: "Continuous",
     reviewType: "OPEN_REVIEW",
     description:
@@ -177,7 +177,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "GCES",
     issn: "2822-1104",
     eIssn: "2822-1112",
-    doiPrefix: "10.58000/gces",
+    doiPrefix: "psi/gces",
     frequency: "Bimonthly",
     reviewType: "DOUBLE_BLIND",
     description:
@@ -202,7 +202,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "SSCH",
     issn: "2831-4408",
     eIssn: "2831-4416",
-    doiPrefix: "10.58000/ssch",
+    doiPrefix: "psi/ssch",
     frequency: "Quarterly",
     reviewType: "DOUBLE_BLIND",
     description:
@@ -231,7 +231,7 @@ const JOURNALS: SeedJournal[] = [
     shortTitle: "NCDI",
     issn: "2610-8893",
     eIssn: "2610-8907",
-    doiPrefix: "10.58000/ncdi",
+    doiPrefix: "psi/ncdi",
     frequency: "Continuous",
     reviewType: "DOUBLE_BLIND",
     description:

@@ -123,6 +123,9 @@ export async function rebrandLegacyPublisherContentOnce() {
     }
   }
 
+  const { ensureUniquePsiNids } = await import("@/lib/doi-db");
+  await ensureUniquePsiNids(prisma);
+
   const doi = await prisma.doiSettings.findUnique({ where: { id: "default" } });
   if (doi) {
     const publisherName = scrubIfNeeded(doi.publisherName)!;

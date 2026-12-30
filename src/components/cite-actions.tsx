@@ -5,12 +5,19 @@ import Link from "next/link";
 
 type Props = {
   citation: string;
-  /** Hosted PSI NID path, e.g. /nid/nid/ajs.2026.0001 */
+  /** Hosted PSI NID path, e.g. /nid/psi/gces.2026.0001 */
   doiHref: string | null;
   doiLabel?: string | null;
+  /** PDF download path, shown when the reader wants a file copy */
+  downloadHref?: string | null;
 };
 
-export function CiteActions({ citation, doiHref, doiLabel }: Props) {
+export function CiteActions({
+  citation,
+  doiHref,
+  doiLabel,
+  downloadHref = null,
+}: Props) {
   const [copied, setCopied] = useState(false);
 
   async function copyCitation() {
@@ -46,14 +53,22 @@ export function CiteActions({ citation, doiHref, doiLabel }: Props) {
           </>
         )}
       </button>
-      {doiHref ? (
-        <Link
-          href={doiHref}
-          target="_blank"
-          rel="noreferrer"
+      {downloadHref ? (
+        <a
+          href={downloadHref}
           className="group inline-flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-[var(--accent)] hover:underline"
         >
-          Open PDF
+          Download PDF
+          <span aria-hidden className="transition group-hover:translate-x-0.5">
+            →
+          </span>
+        </a>
+      ) : doiHref ? (
+        <Link
+          href={doiHref}
+          className="group inline-flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-[var(--accent)] hover:underline"
+        >
+          Read full article
           <span aria-hidden className="transition group-hover:translate-x-0.5">
             →
           </span>

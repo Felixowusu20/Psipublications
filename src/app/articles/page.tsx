@@ -1,6 +1,7 @@
 import { ArticleListingCard } from "@/components/article-listing-card";
 import { ArticlesHubNav } from "@/components/articles-hub-nav";
 import { prisma } from "@/lib/db";
+import { ensureUniquePsiNids } from "@/lib/doi-db";
 import { resolvePublishedPdfUrl } from "@/lib/submission-utils";
 import { resolveArticleIssue } from "@/lib/issues";
 
@@ -28,6 +29,7 @@ type ArticleCard = {
 
 async function getArticles(): Promise<ArticleCard[]> {
   try {
+    await ensureUniquePsiNids(prisma);
     const rows = await prisma.publishedArticle.findMany({
       where: { isActive: true, deletedAt: null },
       include: {
@@ -81,26 +83,15 @@ export default async function ArticlesPage({
   const list = access === "oa" ? all.filter((a) => a.openAccess) : all;
 
   return (
-    <div className="relative min-h-screen">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,_rgba(15,107,106,0.07),_transparent_60%)]"
-        aria-hidden
-      />
-
+    <div className="psi-house relative min-h-screen bg-white">
       <div className="relative page-wrap">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-              PSI journals
-            </p>
-            <h1 className="page-title mt-1">Articles</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              Published articles by journal issue. Each paper counts toward the
-              volume and issue number set from its publication date.
-            </p>
-          </div>
-          <ArticlesHubNav active={access === "oa" ? "oa" : "all"} />
+        <div className="max-w-2xl">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+            PSI journals
+          </p>
+          <h1 className="page-title mt-1">Articles</h1>
         </div>
+        <ArticlesHubNav active={access === "oa" ? "oa" : "all"} />
 
         <div className="mt-8 w-full min-w-0 space-y-4">
           {list.length === 0 && (

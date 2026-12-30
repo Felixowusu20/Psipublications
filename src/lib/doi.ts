@@ -5,7 +5,11 @@
  * DB operations live in `@/lib/doi-db` so browser bundles never pull in `pg`.
  */
 
-export const DEFAULT_NID_PREFIX = "nid";
+/** PSI house prefix. Distinct from Nahda's `nid/` identifiers. */
+export const DEFAULT_NID_PREFIX = "psi";
+
+/** Previous PSI prefix that matched Nahda's NID namespace. */
+export const LEGACY_NID_PREFIX = "nid";
 
 /** @deprecated Use DEFAULT_NID_PREFIX — kept for older imports. */
 export const ATLAS_DOI_PREFIX = DEFAULT_NID_PREFIX;
@@ -28,8 +32,35 @@ export function normalizeDoi(input: string): string {
     .replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")
     .replace(/^https?:\/\/[^/]+\/nid\//i, "")
     .replace(/^nid:\s*/i, "")
+    .replace(/^psi:\s*/i, "")
     .replace(/^doi:\s*/i, "")
     .toLowerCase();
+}
+
+/**
+ * Lookup aliases so old `nid/journal.year.####` links still resolve
+ * after PSI moved to the unique `psi/` prefix.
+ */
+export function nidLookupAliases(input: string): string[] {
+  const id = normalizeDoi(input);
+  if (!id) return [];
+  const aliases = new Set<string>([id]);
+  if (id.startsWith(`${LEGACY_NID_PREFIX}/`)) {
+    aliases.add(`${DEFAULT_NID_PREFIX}/${id.slice(LEGACY_NID_PREFIX.length + 1)}`);
+  }
+  if (id.startsWith(`${DEFAULT_NID_PREFIX}/`)) {
+    aliases.add(`${LEGACY_NID_PREFIX}/${id.slice(DEFAULT_NID_PREFIX.length + 1)}`);
+  }
+  return [...aliases];
+}
+
+/** Rewrite a legacy house NID onto the PSI prefix. */
+export function toPsiNid(input: string): string {
+  const id = normalizeDoi(input);
+  if (id.startsWith(`${LEGACY_NID_PREFIX}/`)) {
+    return `${DEFAULT_NID_PREFIX}/${id.slice(LEGACY_NID_PREFIX.length + 1)}`;
+  }
+  return id;
 }
 
 export const normalizeNid = normalizeDoi;
@@ -75,7 +106,7 @@ export function identifierLabel(id?: string | null): "NID" | "DOI" {
   return "NID";
 }
 
-/** Journal suffix code, e.g. journal doiPrefix `nid/ajs` → `ajs`. */
+/** Journal suffix code, e.g. journal doiPrefix `psi/gces` → `gces`. */
 export function journalDoiCode(journal: {
   doiPrefix?: string | null;
   shortTitle: string;
@@ -88,11 +119,11 @@ export function journalDoiCode(journal: {
   }
   return (
     journal.shortTitle.replace(/[^A-Za-z0-9]/g, "").toLowerCase().slice(0, 6) ||
-    "nah"
+    "psi"
   );
 }
 
-/** `nid/ajs.2026.0142` */
+/** `psi/gces.2026.0001` */
 export function formatNid(
   journalCode: string,
   year: number,

@@ -2,10 +2,13 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
   DEFAULT_NID_PREFIX,
+  LEGACY_NID_PREFIX,
   formatNid,
   journalDoiCode,
+  nidLookupAliases,
   normalizeDoi,
   serialFromNid,
+  toPsiNid,
   type DoiSettingsRow,
 } from "@/lib/doi";
 import { resolvePublishedPdfUrl } from "@/lib/submission-utils";
@@ -18,17 +21,85 @@ type JournalLike = {
 
 type DbClient = Prisma.TransactionClient | typeof prisma;
 
+const PSI_NID_NOTES =
+  "Free PSI NIDs use the unique psi/ prefix so they cannot collide with Nahda Publications identifiers.";
+
+/** Move house NIDs off the shared nid/ namespace onto psi/. */
+export async function ensureUniquePsiNids(db: DbClient = prisma) {
+  const settings = await db.doiSettings.findUnique({ where: { id: "default" } });
+  if (
+    settings &&
+    (settings.prefix === LEGACY_NID_PREFIX || settings.prefix === "10.58000")
+  ) {
+    await db.doiSettings.update({
+      where: { id: "default" },
+      data: {
+        prefix: DEFAULT_NID_PREFIX,
+        notes: PSI_NID_NOTES,
+        label:
+          settings.label === "PSI DOI" || settings.label.includes("DOI")
+            ? "PSI Identifier (NID)"
+            : settings.label,
+      },
+    });
+  }
+
+  const legacyArticles = await db.publishedArticle.findMany({
+    where: { doi: { startsWith: `${LEGACY_NID_PREFIX}/` } },
+    select: { id: true, doi: true },
+  });
+  for (const article of legacyArticles) {
+    if (!article.doi) continue;
+    const next = toPsiNid(article.doi);
+    if (!next || next === article.doi) continue;
+    const clash = await db.publishedArticle.findFirst({
+      where: {
+        id: { not: article.id },
+        doi: { equals: next, mode: "insensitive" },
+      },
+      select: { id: true },
+    });
+    if (clash) continue;
+    await db.publishedArticle.update({
+      where: { id: article.id },
+      data: { doi: next },
+    });
+  }
+
+  const journals = await db.journal.findMany({
+    where: {
+      OR: [
+        { doiPrefix: { startsWith: "10.58000/" } },
+        { doiPrefix: { startsWith: `${LEGACY_NID_PREFIX}/` } },
+      ],
+    },
+    select: { id: true, doiPrefix: true, shortTitle: true },
+  });
+  for (const journal of journals) {
+    const code = journalDoiCode(journal);
+    await db.journal.update({
+      where: { id: journal.id },
+      data: { doiPrefix: `${DEFAULT_NID_PREFIX}/${code}` },
+    });
+  }
+}
+
 /** Load (or create) NID settings. */
 export async function getDoiSettings(
   db: DbClient = prisma,
 ): Promise<DoiSettingsRow> {
+  await ensureUniquePsiNids(db);
   const existing = await db.doiSettings.findUnique({ where: { id: "default" } });
   if (existing) {
-    if (existing.prefix === "10.58000") {
+    if (
+      existing.prefix === "10.58000" ||
+      existing.prefix === LEGACY_NID_PREFIX
+    ) {
       return db.doiSettings.update({
         where: { id: "default" },
         data: {
           prefix: DEFAULT_NID_PREFIX,
+          notes: PSI_NID_NOTES,
           label:
             existing.label === "PSI DOI" || existing.label.includes("DOI")
               ? "PSI Identifier (NID)"
@@ -44,8 +115,7 @@ export async function getDoiSettings(
       prefix: DEFAULT_NID_PREFIX,
       label: "PSI Identifier (NID)",
       publisherName: "PSI Publications",
-      notes:
-        "Free NIDs minted by PSI for published articles. Not Crossref DOIs.",
+      notes: PSI_NID_NOTES,
     },
   });
 }
@@ -64,12 +134,14 @@ export async function allocateNextAtlasDoi(
 ): Promise<string> {
   const prefix = await getDoiPrefix(db);
   const code = journalDoiCode(journal);
-  const startsWith = `${prefix}/${code}.${year}.`;
 
   const existing = await db.publishedArticle.findMany({
     where: {
       journalId: journal.id,
-      doi: { startsWith },
+      OR: [
+        { doi: { startsWith: `${prefix}/${code}.${year}.` } },
+        { doi: { startsWith: `${LEGACY_NID_PREFIX}/${code}.${year}.` } },
+      ],
     },
     select: { doi: true },
   });
@@ -80,6 +152,7 @@ export async function allocateNextAtlasDoi(
     maxSerial = Math.max(
       maxSerial,
       serialFromNid(row.doi, code, year, prefix),
+      serialFromNid(row.doi, code, year, LEGACY_NID_PREFIX),
     );
   }
 
@@ -125,12 +198,15 @@ export async function findArticleByDoi(db: DbClient, rawDoi: string) {
     },
   } as const;
 
+  const aliases = nidLookupAliases(doi);
   const exact = await db.publishedArticle.findFirst({
     where: {
       isActive: true,
       deletedAt: null,
       OR: [
-        { doi: { equals: doi, mode: "insensitive" } },
+        ...aliases.map((alias) => ({
+          doi: { equals: alias, mode: "insensitive" as const },
+        })),
         { doi: { equals: rawDoi.trim(), mode: "insensitive" } },
       ],
     },
@@ -156,8 +232,11 @@ export async function findArticleByDoi(db: DbClient, rawDoi: string) {
     take: 500,
   });
 
+  const aliasSet = new Set(aliases);
   const match =
-    candidates.find((row) => row.doi && normalizeDoi(row.doi) === doi) ?? null;
+    candidates.find(
+      (row) => row.doi && aliasSet.has(normalizeDoi(row.doi)),
+    ) ?? null;
   if (!match) return null;
   return {
     ...match,
@@ -206,12 +285,15 @@ export async function isDoiTaken(
 ): Promise<boolean> {
   const doi = normalizeDoi(rawDoi);
   if (!doi) return false;
+  const aliases = nidLookupAliases(doi);
   const clash = await db.publishedArticle.findFirst({
     where: {
       deletedAt: null,
       id: excludeArticleId ? { not: excludeArticleId } : undefined,
       OR: [
-        { doi: { equals: doi, mode: "insensitive" } },
+        ...aliases.map((alias) => ({
+          doi: { equals: alias, mode: "insensitive" as const },
+        })),
         { doi: { equals: rawDoi.trim(), mode: "insensitive" } },
       ],
     },

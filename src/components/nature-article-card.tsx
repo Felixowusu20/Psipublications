@@ -10,13 +10,11 @@ type Props = {
   authors?: string[];
   category?: string;
   date?: string;
-  /** Optional fallback gradient when no image */
-  fallbackTone?: string;
 };
 
 /**
  * Nature homepage card:
- * image → underlined serif title → sans summary → authors | category | date
+ * optional image → underlined serif title → sans summary → authors | category | date
  */
 export function NatureArticleCard({
   href,
@@ -26,7 +24,6 @@ export function NatureArticleCard({
   authors = [],
   category,
   date,
-  fallbackTone = "linear-gradient(135deg, #6e1f3a 0%, #1a0f14 55%, #3a1524 100%)",
 }: Props) {
   const authorLabel =
     authors.length > 0
@@ -39,8 +36,8 @@ export function NatureArticleCard({
   return (
     <article className="flex h-full flex-col">
       <Link href={href} className="group flex h-full flex-col">
-        <div className="relative aspect-[1.84/1] w-full overflow-hidden bg-[var(--surface)]">
-          {imageUrl ? (
+        {imageUrl ? (
+          <div className="relative aspect-[1.84/1] w-full overflow-hidden bg-[var(--surface)]">
             <Image
               src={imageUrl}
               alt=""
@@ -49,12 +46,12 @@ export function NatureArticleCard({
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 240px"
               unoptimized
             />
-          ) : (
-            <div className="absolute inset-0" style={{ background: fallbackTone }} />
-          )}
-        </div>
+          </div>
+        ) : null}
 
-        <h3 className="mt-3 font-[family-name:var(--font-display)] text-[1.125rem] font-bold leading-[1.3] text-[var(--ink)] sm:text-[1.2rem]">
+        <h3
+          className={`${imageUrl ? "mt-3" : ""} font-[family-name:var(--font-display)] text-[1.125rem] font-bold leading-[1.3] text-[var(--ink)] sm:text-[1.2rem]`}
+        >
           <span className="underline decoration-1 underline-offset-[0.16em] group-hover:text-[var(--accent)]">
             {title}
           </span>

@@ -270,7 +270,18 @@ export default async function HomePage({
 
   return (
     <div className="max-w-[100%] overflow-x-clip">
-      <HeroSlider />
+      <HeroSlider
+        articles={mappedArticles.slice(0, 4).map((article) => ({
+          slug: article.slug,
+          title: article.title,
+          authors: article.authors,
+          abstract: article.abstract,
+          articleType: article.articleType,
+          journalTitle: article.journalTitle,
+          publishedAt: article.publishedAt,
+          imageUrl: article.imageUrl,
+        }))}
+      />
 
       <HomeRecentArticles
         articles={recentFeatured}

@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { ensureUniquePsiNids } from "@/lib/doi-db";
 import {
-  articleViewPath,
+  articleDownloadPath,
   resolvePublishedPdfUrl,
 } from "@/lib/submission-utils";
 import { ArticleMetricsPanel } from "@/components/article-metrics";
@@ -25,7 +26,10 @@ import {
   resolveArticleIssue,
 } from "@/lib/issues";
 import { authorDisplayName } from "@/lib/orcid";
-import { ensureManuscriptHtml } from "@/lib/import-manuscript";
+import {
+  ensureManuscriptHtml,
+  htmlToPlainText,
+} from "@/lib/import-manuscript";
 import {
   ArticleMasthead,
   type MastheadRecommendation,
@@ -78,6 +82,8 @@ export default async function ArticleDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+
+  await ensureUniquePsiNids(prisma);
 
   const dbArticle = await prisma.publishedArticle.findFirst({
     where: { slug, isActive: true, deletedAt: null },
@@ -176,6 +182,9 @@ export default async function ArticleDetailPage({
       dbArticle.manuscriptUrl,
       dbArticle.submission?.manuscriptUrl,
     );
+    const preparedBody = prepareArticleBody(
+      dbArticle.submission?.productionBody,
+    );
 
     const supplementaryHtml = resolveSupplementaryHtml({
       supplementary:
@@ -226,6 +235,8 @@ export default async function ArticleDetailPage({
       supplementaryHref: hasSupplementary
         ? `/articles/${dbArticle.slug}/supplementary`
         : null,
+      bodyHtml: preparedBody.html,
+      bodyHeadings: preparedBody.headings,
       recommendations,
       relatedCards,
     };
@@ -302,6 +313,8 @@ type ViewArticle = {
   manuscriptUrl?: string | null;
   slug: string;
   supplementaryHref?: string | null;
+  bodyHtml?: string;
+  bodyHeadings?: { id: string; text: string }[];
   sections?: { heading: string; body: string }[];
   recommendations?: MastheadRecommendation[];
   relatedCards?: RelatedCard[];
@@ -314,9 +327,11 @@ function ArticleView({
   article: ViewArticle;
   jsonLd?: Record<string, unknown>;
 }) {
-  const viewHref = article.manuscriptUrl
-    ? articleViewPath(article.slug)
+  const downloadHref = article.manuscriptUrl
+    ? articleDownloadPath(article.slug)
     : null;
+  const hasBody = Boolean(article.bodyHtml?.trim());
+  const bodyHeadings = article.bodyHeadings ?? [];
   const { local: doiLocal } = doiLinks(article.doi);
   const citation = buildCitationText({
     authors: article.authors,
@@ -332,7 +347,7 @@ function ArticleView({
   const hasSections = Boolean(article.sections && article.sections.length > 0);
 
   return (
-    <div className="relative min-h-screen bg-white">
+    <div className="psi-house relative min-h-screen bg-white">
       {jsonLd ? <JsonLd data={jsonLd} /> : null}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,_rgba(15,107,106,0.08),_transparent_55%)]"
@@ -379,7 +394,8 @@ function ArticleView({
             views={article.views}
             downloads={article.downloads}
             citations={article.citations}
-            readMoreHref={viewHref}
+            readMoreHref={hasBody ? "#full-article" : "#article-content"}
+            downloadHref={downloadHref}
             supplementaryHref={article.supplementaryHref}
             recommendations={article.recommendations}
             embedded
@@ -391,19 +407,48 @@ function ArticleView({
           <div className="grid gap-0 border-t border-[var(--line)] lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0 px-4 py-6 sm:px-8 sm:py-10" id="article-content" lang="en">
               {/* On-page outline for HTML bodies */}
-              {hasSections ? (
+              {hasBody && bodyHeadings.length > 0 ? (
                 <nav
                   aria-label="On this page"
                   className="mb-8 rounded-xl bg-[var(--surface)]/70 px-4 py-3.5"
                 >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
                     On this page
                   </p>
-                  <ol className="mt-2 space-y-1.5">
+                  <ol className="mt-2.5 space-y-2">
                     <li>
                       <a
                         href="#abstract"
-                        className="text-[13px] text-[var(--ink)] hover:text-[var(--accent)]"
+                        className="text-[15px] leading-snug text-[var(--ink)] hover:text-[var(--accent)]"
+                      >
+                        Abstract
+                      </a>
+                    </li>
+                    {bodyHeadings.map((heading) => (
+                      <li key={heading.id}>
+                        <a
+                          href={`#${heading.id}`}
+                          className="text-[15px] leading-snug text-[var(--ink)] hover:text-[var(--accent)]"
+                        >
+                          {heading.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              ) : hasSections ? (
+                <nav
+                  aria-label="On this page"
+                  className="mb-8 rounded-xl bg-[var(--surface)]/70 px-4 py-3.5"
+                >
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+                    On this page
+                  </p>
+                  <ol className="mt-2.5 space-y-2">
+                    <li>
+                      <a
+                        href="#abstract"
+                        className="text-[15px] leading-snug text-[var(--ink)] hover:text-[var(--accent)]"
                       >
                         Abstract
                       </a>
@@ -414,7 +459,7 @@ function ArticleView({
                         <li key={section.heading}>
                           <a
                             href={`#${id}`}
-                            className="text-[13px] text-[var(--ink)] hover:text-[var(--accent)]"
+                            className="text-[15px] leading-snug text-[var(--ink)] hover:text-[var(--accent)]"
                           >
                             {section.heading}
                           </a>
@@ -455,14 +500,46 @@ function ArticleView({
                     <div className="h-px flex-1 bg-[var(--line)]" />
                   </div>
                   <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[var(--ink)]/85">
-                    {article.affiliations.map((aff) => (
-                      <li key={aff}>{aff}</li>
+                    {article.affiliations.map((aff, i) => (
+                      <li key={`${i}-${aff}`}>{aff}</li>
                     ))}
                   </ol>
                 </section>
               ) : null}
 
-              {hasSections ? (
+              {hasBody ? (
+                <section id="full-article" className="mt-10 scroll-mt-24">
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+                      Full article
+                    </h2>
+                    <div className="h-px flex-1 bg-[var(--line)]" />
+                  </div>
+                  <div
+                    className="nahda-article-body article-public-body mt-5"
+                    dangerouslySetInnerHTML={{ __html: article.bodyHtml! }}
+                  />
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    {downloadHref ? (
+                      <a
+                        href={downloadHref}
+                        className="btn-primary inline-flex gap-2 text-sm"
+                      >
+                        <PdfIcon />
+                        Download PDF
+                      </a>
+                    ) : null}
+                    {article.supplementaryHref ? (
+                      <Link
+                        href={article.supplementaryHref}
+                        className="btn-secondary inline-flex text-sm"
+                      >
+                        Read supplementary materials
+                      </Link>
+                    ) : null}
+                  </div>
+                </section>
+              ) : hasSections ? (
                 <div className="mt-10 space-y-10">
                   {article.sections!.map((section) => {
                     const id = sectionAnchor(section.heading);
@@ -485,41 +562,28 @@ function ArticleView({
                 >
                   <div className="px-6 py-7 sm:px-7">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-                      Full text &amp; references
+                      Full text
                     </p>
                     <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl text-[var(--ink)] sm:text-2xl">
-                      Read the complete manuscript
+                      Full article text is not available on this page
                     </h2>
                     <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
-                      This page presents the title, authors, affiliations,
-                      abstract, keywords, NID, and publication history.
-                      Open the PSI-formatted PDF for figures, tables,
-                      methods, and the full reference list.
+                      You can still download the published PDF when it is ready.
                     </p>
                     <div className="mt-5 flex flex-wrap gap-3">
-                      {viewHref ? (
+                      {downloadHref ? (
                         <a
-                          href={viewHref}
-                          target="_blank"
-                          rel="noreferrer"
+                          href={downloadHref}
                           className="btn-primary inline-flex gap-2 text-sm"
                         >
                           <PdfIcon />
-                          Open full article (PDF)
+                          Download PDF
                         </a>
                       ) : (
                         <p className="inline-flex rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
                           The PDF is being prepared and will appear here shortly.
                         </p>
                       )}
-                      {article.supplementaryHref ? (
-                        <Link
-                          href={article.supplementaryHref}
-                          className="btn-secondary inline-flex text-sm"
-                        >
-                          Read supplementary materials
-                        </Link>
-                      ) : null}
                     </div>
                   </div>
                 </section>
@@ -564,7 +628,7 @@ function ArticleView({
                 <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[var(--line)]">
                   <div className="bg-[var(--accent)] px-5 py-4 text-white">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">
-                      Get the full article
+                      Download
                     </p>
                     <p className="mt-1 text-sm font-medium leading-snug">
                       {article.openAccess
@@ -574,18 +638,16 @@ function ArticleView({
                   </div>
                   <div className="p-5">
                     <p className="text-xs leading-relaxed text-[var(--muted)]">
-                      Includes figures, tables, and references in the PSI
-                      article format.
+                      Read the full article on this page. Download the PDF if
+                      you want a copy.
                     </p>
-                    {viewHref ? (
+                    {downloadHref ? (
                       <a
-                        href={viewHref}
-                        target="_blank"
-                        rel="noreferrer"
+                        href={downloadHref}
                         className="btn-primary mt-4 w-full gap-2 text-center text-sm"
                       >
                         <PdfIcon />
-                        Open PDF
+                        Download PDF
                       </a>
                     ) : (
                       <button
@@ -628,6 +690,7 @@ function ArticleView({
                           ? normalizeDoi(article.doi)
                           : null
                       }
+                      downloadHref={downloadHref}
                     />
                   </div>
                 </div>
@@ -764,6 +827,33 @@ function sectionAnchor(heading: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+}
+
+function prepareArticleBody(raw: string | null | undefined) {
+  const html = ensureManuscriptHtml(raw ?? "");
+  if (!html) return { html: "", headings: [] as { id: string; text: string }[] };
+
+  const used = new Set<string>();
+  const headings: { id: string; text: string }[] = [];
+  const withIds = html.replace(
+    /<(h[1-3])(\s[^>]*)?>([\s\S]*?)<\/\1>/gi,
+    (full, tag: string, attrs: string | undefined, inner: string) => {
+      const text = htmlToPlainText(inner);
+      if (!text) return full;
+      let id = sectionAnchor(text) || "section";
+      let n = 2;
+      while (used.has(id)) {
+        id = `${sectionAnchor(text) || "section"}-${n}`;
+        n += 1;
+      }
+      used.add(id);
+      headings.push({ id, text });
+      if (attrs && /\bid\s*=/.test(attrs)) return full;
+      return `<${tag}${attrs ?? ""} id="${id}">${inner}</${tag}>`;
+    },
+  );
+
+  return { html: withIds, headings };
 }
 
 function PdfIcon() {

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { jsonOk } from "@/lib/api";
-import { normalizeDoi } from "@/lib/doi";
+import { nidLookupAliases, normalizeDoi } from "@/lib/doi";
+import { ensureUniquePsiNids } from "@/lib/doi-db";
 import { resolveArticleIssue } from "@/lib/issues";
 import { resolvePublishedPdfUrl } from "@/lib/submission-utils";
 
@@ -36,6 +37,11 @@ function matchesQuery(
   const hay = parts.filter(Boolean).join(" ").toLowerCase();
   if (hay.includes(needle)) return true;
   if (doiNeedle && hay.includes(doiNeedle)) return true;
+  if (doiNeedle) {
+    for (const alias of nidLookupAliases(doiNeedle)) {
+      if (hay.includes(alias)) return true;
+    }
+  }
   return false;
 }
 
@@ -67,6 +73,7 @@ export async function GET(request: Request) {
   }[] = [];
 
   try {
+    await ensureUniquePsiNids(prisma);
     const journalFilter = journalKey
       ? {
           journal: {

@@ -52,7 +52,7 @@ export const journals: Journal[] = [
     shortTitle: "ASER",
     issn: "2456-1120",
     eIssn: "2456-1139",
-    doiPrefix: "10.58000/aser",
+    doiPrefix: "psi/aser",
     frequency: "Monthly",
     reviewType: "Double Blind",
     description:
@@ -76,7 +76,7 @@ export const journals: Journal[] = [
     shortTitle: "CSQM",
     issn: "2461-3309",
     eIssn: "2461-3317",
-    doiPrefix: "10.58000/csqm",
+    doiPrefix: "psi/csqm",
     frequency: "Bimonthly",
     reviewType: "Double Blind",
     description:
@@ -100,7 +100,7 @@ export const journals: Journal[] = [
     shortTitle: "BPHP",
     issn: "2789-4412",
     eIssn: "2789-4420",
-    doiPrefix: "10.58000/bphp",
+    doiPrefix: "psi/bphp",
     frequency: "Quarterly",
     reviewType: "Double Blind",
     description:
@@ -124,7 +124,7 @@ export const journals: Journal[] = [
     shortTitle: "SAFES",
     issn: "2810-2201",
     eIssn: "2810-221X",
-    doiPrefix: "10.58000/safes",
+    doiPrefix: "psi/safes",
     frequency: "Quarterly",
     reviewType: "Double Blind",
     description:
@@ -147,7 +147,7 @@ export const journals: Journal[] = [
     shortTitle: "APLS",
     issn: "2398-0044",
     eIssn: "2398-0052",
-    doiPrefix: "10.58000/apls",
+    doiPrefix: "psi/apls",
     frequency: "Continuous",
     reviewType: "Open Review",
     description:
@@ -170,7 +170,7 @@ export const journals: Journal[] = [
     shortTitle: "GCES",
     issn: "2822-1104",
     eIssn: "2822-1112",
-    doiPrefix: "10.58000/gces",
+    doiPrefix: "psi/gces",
     frequency: "Bimonthly",
     reviewType: "Double Blind",
     description:
@@ -194,7 +194,7 @@ export const journals: Journal[] = [
     shortTitle: "SSCH",
     issn: "2831-4408",
     eIssn: "2831-4416",
-    doiPrefix: "10.58000/ssch",
+    doiPrefix: "psi/ssch",
     frequency: "Quarterly",
     reviewType: "Double Blind",
     description:
@@ -217,7 +217,7 @@ export const journals: Journal[] = [
     shortTitle: "NCDI",
     issn: "2610-8893",
     eIssn: "2610-8907",
-    doiPrefix: "10.58000/ncdi",
+    doiPrefix: "psi/ncdi",
     frequency: "Continuous",
     reviewType: "Double Blind",
     description:

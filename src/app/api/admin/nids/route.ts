@@ -96,7 +96,7 @@ const settingsSchema = z.object({
     .max(32)
     .regex(
       /^[a-z0-9][a-z0-9._-]*$/i,
-      "Prefix must be letters/numbers (e.g. nid)",
+      "Prefix must be letters/numbers (e.g. psi)",
     ),
   label: z.string().min(2).max(80),
   publisherName: z.string().min(2).max(120),
@@ -152,7 +152,7 @@ export async function PATCH(request: Request) {
     const body = articleSchema.parse(raw);
     const nid = normalizeNid(body.doi);
     if (!isValidNidShape(nid)) {
-      return jsonError("NID must look like nid/journal.year.####");
+      return jsonError("NID must look like psi/journal.year.####");
     }
     if (await isNidTaken(prisma, nid, body.id)) {
       return jsonError(`NID already in use: ${nid}`);

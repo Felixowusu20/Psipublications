@@ -22,25 +22,19 @@ export default async function CurrentIssuesPage() {
   }
 
   return (
-    <div className="relative min-h-screen">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,_rgba(15,107,106,0.07),_transparent_60%)]"
-        aria-hidden
-      />
+    <div className="psi-house relative min-h-screen bg-white">
       <div className="relative page-wrap">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-              Archives
-            </p>
-            <h1 className="page-title mt-1">Current issues</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              One live numbered issue per journal. Volume and issue come from
-              the article’s publish date and that journal’s schedule.
-            </p>
-          </div>
-          <ArticlesHubNav active="current" />
+        <div className="max-w-2xl">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+            Archives
+          </p>
+          <h1 className="page-title mt-1">Current issues</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+            One live numbered issue per journal. Volume and issue come from
+            the article’s publish date and that journal’s schedule.
+          </p>
         </div>
+        <ArticlesHubNav active="current" />
 
         <div className="mt-8 space-y-3">
           {issues.length === 0 ? (

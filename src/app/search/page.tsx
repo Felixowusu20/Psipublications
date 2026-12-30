@@ -218,7 +218,7 @@ function SearchPageInner() {
             ) : null}
             Tip: paste an NID like{" "}
             <code className="break-all rounded bg-[var(--surface)] px-1.5 py-0.5 text-[var(--accent)]">
-              nid/ajs.2026.0142
+              psi/gces.2026.0001
             </code>{" "}
             — or use the search box in the navbar.
           </p>

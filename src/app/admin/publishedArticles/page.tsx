@@ -1909,7 +1909,7 @@ export default function PublishedArticlesPage() {
                             onChange={(e) =>
                               setForm((f) => ({ ...f, doi: e.target.value }))
                             }
-                            placeholder="10.58000/ajs.2026.0142"
+                            placeholder="psi/gces.2026.0001"
                           />
                           <p className="text-[11px] text-[var(--muted)]">
                             Assigned on publish

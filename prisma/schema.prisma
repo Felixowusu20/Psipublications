@@ -453,8 +453,8 @@ model HomeSection {
 /// House NID (PSI Identifier) configuration — free IDs minted on publish.
 model DoiSettings {
   id            String   @id @default("default")
-  /// Prefix only, e.g. "nid" (no trailing slash). Not a Crossref DOI prefix.
-  prefix        String   @default("nid")
+  /// Prefix only, e.g. "psi" (no trailing slash). Not a Crossref DOI prefix.
+  prefix        String   @default("psi")
   label         String   @default("PSI Identifier (NID)")
   publisherName String   @default("PSI Publications")
   notes         String?

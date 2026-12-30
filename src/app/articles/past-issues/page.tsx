@@ -62,33 +62,27 @@ export default async function PastIssuesPage({
   }
 
   return (
-    <div className="relative min-h-screen">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,_rgba(15,107,106,0.07),_transparent_60%)]"
-        aria-hidden
-      />
+    <div className="psi-house relative min-h-screen bg-white">
       <div className="relative page-wrap">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-              Archives
-            </p>
-            <h1 className="page-title mt-1">Past issues</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              Earlier volumes, dated from when each article was published.
-              Filter by journal and year. The current issue of each title stays
-              on{" "}
-              <Link
-                href="/articles/current-issues"
-                className="font-semibold text-[var(--accent)] hover:underline"
-              >
-                Current issues
-              </Link>
-              .
-            </p>
-          </div>
-          <ArticlesHubNav active="past" />
+        <div className="max-w-2xl">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+            Archives
+          </p>
+          <h1 className="page-title mt-1">Past issues</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+            Earlier volumes, dated from when each article was published.
+            Filter by journal and year. The current issue of each title stays
+            on{" "}
+            <Link
+              href="/articles/current-issues"
+              className="font-semibold text-[var(--accent)] hover:underline"
+            >
+              Current issues
+            </Link>
+            .
+          </p>
         </div>
+        <ArticlesHubNav active="past" />
 
         {journals.length > 0 ? (
           <div className="mt-8">

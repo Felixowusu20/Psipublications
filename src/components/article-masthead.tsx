@@ -36,8 +36,10 @@ type Props = {
   views: number;
   downloads: number;
   citations: number;
-  /** PDF download path, or null when unavailable */
+  /** In-page jump target for reading the article */
   readMoreHref: string | null;
+  /** PDF download path, or null when unavailable */
+  downloadHref?: string | null;
   /** Same-article supplementary page path, when published for this slug */
   supplementaryHref?: string | null;
   recommendations?: MastheadRecommendation[];
@@ -92,6 +94,7 @@ export function ArticleMasthead({
   downloads,
   citations,
   readMoreHref,
+  downloadHref = null,
   supplementaryHref = null,
   recommendations = [],
   embedded = false,
@@ -133,6 +136,7 @@ export function ArticleMasthead({
   }, []);
 
   const readMoreTarget = readMoreHref ?? "#article-content";
+  const readMoreIsPageJump = readMoreTarget.startsWith("#");
 
   return (
     <header className="bg-white">
@@ -274,12 +278,14 @@ export function ArticleMasthead({
             <a
               href={readMoreTarget}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-sm bg-[var(--accent)] px-5 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-[#0c5756]"
-              {...(readMoreHref
-                ? { target: "_blank", rel: "noreferrer" }
-                : { "aria-label": "Read more — jump to article content" })}
+              {...(readMoreIsPageJump
+                ? { "aria-label": "Read the full article on this page" }
+                : readMoreHref
+                  ? { target: "_blank", rel: "noreferrer" }
+                  : { "aria-label": "Read more — jump to article content" })}
             >
               <GlobeIcon />
-              Read More
+              Read article
             </a>
           </div>
 
@@ -394,6 +400,18 @@ export function ArticleMasthead({
             </div>
 
             <span className="mx-1 hidden h-4 w-px bg-[var(--line)] sm:inline-block" />
+
+            {downloadHref ? (
+              <>
+                <span className="mx-1 hidden h-4 w-px bg-[var(--line)] sm:inline-block" />
+                <a
+                  href={downloadHref}
+                  className="inline-flex items-center gap-1.5 px-2 py-1.5 font-medium transition hover:text-[var(--accent)]"
+                >
+                  Download PDF
+                </a>
+              </>
+            ) : null}
 
             {supplementaryHref ? (
               <Link
